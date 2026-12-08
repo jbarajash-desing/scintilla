@@ -1,12 +1,14 @@
-# analysis/torque-power
+# Torque analysis / Análisis de torques
 
-**EN:** Colab (Python) torque and power calculations using CAD inertias.
+## Cómo ejecutarlo
+Requiere Python 3. Desde la raíz del repositorio:
 
-**ES:** Cálculos de torque y potencia en Colab (Python) con inercias del CAD.
+    pip install -r requirements.txt
+    jupyter notebook analysis/torque-power/arm_torque_analysis.ipynb
 
-**Status / Estado:** 🔲 Pending / Pendiente
+Luego "Run All". Datos: `analysis/motion-capture/data/captura-brazo-derecho-2026-11-22.calc`.
+En Google Colab: abrir el notebook y subir ese archivo cuando lo pida.
 
-## Checklist
-- [ ] Notebook .ipynb
-- [ ] Inercias / Inertias
-- [ ] Supuestos / Assumptions
+## How to run
+Requires Python 3. From the repository root, run the commands above and choose "Run All".
+On Google Colab, open the notebook and upload the `.calc` file when asked.

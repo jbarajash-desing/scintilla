@@ -11,7 +11,7 @@
 | R2 | Rotación de muñeca |
 | R3 | Flexión de muñeca |
 | R4 | Agarre de un solo tipo, sin dedos independientes |
-| R5 | Levantar una carga cercana a un vaso de agua (valor en g por definir) |
+| R5 | Carga máxima de 50 g (límite de la muñeca sin reducción) |
 
 **Fecha de entrega:** 16 de diciembre de 2026.
 **Fuera del alcance:** dedos independientes, pruebas con usuarios, ROS.
@@ -28,7 +28,7 @@
 | R2 | Wrist rotation |
 | R3 | Wrist flexion |
 | R4 | Single grip type, no independent fingers |
-| R5 | Lift a load close to a glass of water (value in g TBD) |
+| R5 | Maximum payload 50 g (limited by direct-drive wrist) |
 
 **Deadline:** December 16, 2026.
 **Out of scope:** independent fingers, user trials, ROS.

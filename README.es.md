@@ -1,8 +1,8 @@
-# ✨ Scintilla
+#  Scintilla
 
 ### ¿Quieres construir una prótesis? Haz tu propia prótesis robótica.
 
-🌎 [English](README.md)
+ [English](README.md)
 
 Scintilla es una prótesis robótica abierta del brazo derecho (codo, antebrazo y mano).
 
