@@ -4,7 +4,11 @@
 
 🌎 [English](README.md)
 
-Scintilla es una prótesis robótica abierta de antebrazo y mano (de codo hacia abajo).
+Scintilla es una prótesis robótica abierta del brazo derecho (codo, antebrazo y mano).
+
+Proyecto final de integración de la materia Sensores y Actuadores. Busca devolver a personas que perdieron la extremidad superior derecha parte de sus movimientos.
+
+**Grados de libertad:** flexión de codo · rotación de muñeca · flexión de muñeca · agarre (un solo tipo)
 
 **Estado:** en desarrollo. Meta: un prototipo funcional probado por el equipo.
 
@@ -26,7 +30,11 @@ Scintilla es una prótesis robótica abierta de antebrazo y mano (de codo hacia 
 | `future/` | ROS |
 
 ## Equipo
-- Nombre — rol
+- **Johan Barajas**: Integrador, coordinador, software
+- **Camilo Torres**: Modelado mecánico: antebrazo / bíceps
+- **Daniel Puentes**: Electrónica: potencia y lectura de sensores
+- **Karen Corrales**: Modelado mecánico: muñeca
+- **Nataly Romero**: IoT y telecomunicaciones
 
 ## Licencia
 Ver [LICENSE.md](LICENSE.md)

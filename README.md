@@ -4,7 +4,11 @@
 
 [Español](README.es.md)
 
-Scintilla is an open, below-elbow robotic prosthesis (forearm and hand).
+Scintilla is an open, right-arm robotic prosthesis (elbow, forearm and hand).
+
+Final integration project for the Sensors and Actuators course. It aims to give people who have lost their right upper limb back some of its movements.
+
+**Degrees of freedom:** elbow flexion · wrist rotation · wrist flexion · grip (single grip type)
 
 **Status:** in development. Goal: a functional prototype tested by the team.
 
@@ -26,7 +30,11 @@ Scintilla is an open, below-elbow robotic prosthesis (forearm and hand).
 | `future/` | ROS |
 
 ## Team
-- Name — role
+- **Johan Barajas**: Integrator, coordinator, software
+- **Camilo Torres**: Mechanical design: forearm / biceps
+- **Daniel Puentes**: Electronics: power and sensor reading
+- **Karen Corrales**: Mechanical design: wrist
+- **Nataly Romero**: IoT and telecommunications
 
 ## License
 See [LICENSE.md](LICENSE.md)
