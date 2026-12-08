@@ -1,5 +1,0 @@
-item,description,quantity,supplier,unit_price_COP,link,status
-1,ESP32-S3,1,,,,
-2,EMG sensor Advancer Technologies (confirm model),2,,,,
-3,IMU MPU6050,2,,,,
-4,Dynamixel AX-12A (confirm quantity),,,,,
