@@ -1,8 +1,8 @@
-# ✨ Scintilla
+# Scintilla
 
 ### So, you wanna build a prosthesis? Make your own robotic prosthesis.
 
-🌎 [Español](README.es.md)
+[Español](README.es.md)
 
 Scintilla is an open, below-elbow robotic prosthesis (forearm and hand).
 
