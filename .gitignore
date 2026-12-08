@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.env
+build/
+.pio/
+*-backups/
+*.kicad_prl
+fp-info-cache
+.DS_Store
+Thumbs.db
