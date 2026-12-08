@@ -1,7 +1,4 @@
-# hardware/electronics/datasheets
+# Datasheets
 
-**EN:** Links to datasheets (EMG, IMU, ESP32-S3, Dynamixel).
-
-**ES:** Enlaces a hojas de datos.
-
-**Status / Estado:** 🔲 Pending / Pendiente
+Documentos de sus fabricantes; no los cubre la licencia del proyecto.
+Third-party documents; not covered by the project license.
