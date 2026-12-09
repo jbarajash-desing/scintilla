@@ -1,12 +1,14 @@
-# Electronics / Electrónica
-Responsable / Owner: Daniel Puentes
+# Integrated Control and Power Systems PCB for EMG, IMU, and ServoMotors.
 
-| Carpeta / Folder | Subir aquí / Upload here |
-|---|---|
-| `schematics/` | Esquemáticos en PDF o imagen / Schematics (PDF, PNG) |
-| `kicad/` | Proyecto KiCad completo / Full KiCad project |
-| `power/` | Sistema de potencia y tensiones / Power system and voltage rails |
-| `wiring/` | Conexiones y pines / Wiring and pinout |
-| `datasheets/` | Hojas de datos / Datasheets |
+## Universidad Nacional de Colombia - Sensores y Actuadores
 
-**Componentes:** ESP32-S3 · 2 EMG Advancer Technologies (modelo por confirmar) · 2 IMU MPU6050 · Dynamixel AX-12A
+## Autor
+
+Daniel Santiago Puentes Villabona 
+
+## Caracteristicas 
+
+- Entrada de 12V para la alimentación de todo el sistema. 
+- Alimentacion de 9V y -9V para los sensores EMG.
+- Alimentacion de 5V para las IMU, MCU, y traductor UART Full_Duples-Half_Duplex
+ 
