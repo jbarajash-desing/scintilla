@@ -1,7 +1,6 @@
-# software/data-acquisition
+# Grabador
 
-**EN:** Python scripts to record sensor data (.py).
+    pip install pyserial
+    python software/data-acquisition/grabador.py
 
-**ES:** Scripts de Python para capturar datos (.py).
-
-**Status / Estado:** 🔲 Pending / Pendiente
+Elegir sujeto y accion antes de grabar. Guarda en `ml/data/raw/` como `S01_biceps_fecha.csv`.

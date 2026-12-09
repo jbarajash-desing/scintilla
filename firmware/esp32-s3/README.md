@@ -1,12 +1,5 @@
-# firmware/esp32-s3
+# Firmware XIAO ESP32-S3 (ESP-IDF)
 
-**EN:** Final ESP32-S3 firmware.
+    idf.py build flash monitor
 
-**ES:** Firmware final de la ESP32-S3.
-
-**Status / Estado:** 🔲 Pending / Pendiente
-
-## Checklist
-- [ ] Sensores / Sensors
-- [ ] Motores / Motors
-- [ ] Control
+Orden de trabajo: 1) compilar  2) EMG  3) IMU  4) Kalman  5) intencion  6) motores e IA
