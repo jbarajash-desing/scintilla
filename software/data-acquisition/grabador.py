@@ -20,12 +20,14 @@ from serial.tools import list_ports
 BAUD = 115200
 COLUMNAS = ["t_ms", "emg1", "emg2",
             "ax1", "ay1", "az1", "gx1", "gy1", "gz1",
-            "ax2", "ay2", "az2", "gx2", "gy2", "gz2"]
+            "ax2", "ay2", "az2", "gx2", "gy2", "gz2",
+            "rel_pitch", "rel_roll"]
 
 # (titulo, canales) de cada grafica
 GRAFICAS = [("EMG (ADC)", ["emg1", "emg2"]),
             ("Aceleracion (g)", ["ax1", "ay1", "az1", "ax2", "ay2", "az2"]),
-            ("Giro (grados/s)", ["gx1", "gy1", "gz1", "gx2", "gy2", "gz2"])]
+            ("Giro (grados/s)", ["gx1", "gy1", "gz1", "gx2", "gy2", "gz2"]),
+            ("Angulo Relativo Kalman (deg)", ["rel_pitch", "rel_roll"])]
 COLORES = ["#1f77b4", "#d62728", "#2ca02c", "#ff7f0e", "#9467bd", "#17becf"]
 
 
