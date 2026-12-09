@@ -17,3 +17,4 @@
 | 13 | — | Modelado de la muñeca | Wrist model | Karen | En proceso / In progress | [📁](evidence/13-wrist-model/) |
 | 14 | — | Modelado del bíceps | Biceps model | Camilo | En proceso / In progress | [📁](evidence/14-biceps-model/) |
 | 15 | — | Repositorio, informe y evidencias | Repository, report and evidence | Johan | En proceso / In progress | [📁](evidence/15-repo-report/) |
+| 16 | 2026-12-08 | desarrollo base del firmware y adquisición de datos (ESP32-S3 a 200 Hz) | foundational firmware & data acquisition development (ESP32-S3 at 200 Hz) | Johan | En proceso / In progress | [📁](evidence/16-repo-firmware-setup/) |
