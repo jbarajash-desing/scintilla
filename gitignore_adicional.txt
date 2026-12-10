@@ -1,0 +1,4 @@
+# ESP-IDF
+sdkconfig
+sdkconfig.old
+managed_components/
