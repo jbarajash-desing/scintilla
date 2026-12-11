@@ -2,7 +2,7 @@
 
 | # | Date / Fecha | Actividad | Activity | Team / Equipo | Status / Estado | Evidence / Evidencia |
 |---|---|---|---|---|---|---|
-| 1 | 2026-11-16 | EDT inicial (no se pudo seguir) | Initial WBS (could not be followed) | Karen | Hecho / Done | [📁](evidence/01-wbs/) |
+| 1 | 2026-11-16 | EDT inicial (no se pudo seguir) | Initial WBS (could not be followed) | Karen | Fallido / Failed | [📁](evidence/01-wbs/) |
 | 2 | 2026-11-20 | Diseño conceptual, organizacional y definición de detalles (tablero) | Concept, organization and detail definition (whiteboard) | Karen, Camilo, Johan | Hecho / Done | [📁](evidence/02-concept-design/) |
 | 3 | 2026-11-22 | Toma de datos de aceleración de antebrazo/muñeca | Forearm/wrist acceleration capture | Karen, Camilo, Johan | Hecho / Done | [📁](evidence/03-acceleration-capture/) |
 | 4 | 2026-11-28 | Modelado del antebrazo (parte superior) | Forearm model (upper part) | Camilo | Hecho / Done | [📁](evidence/04-forearm-upper/) |
@@ -13,8 +13,8 @@
 | 9 | 2026-12-06 | Diseño de los sistemas de potencia y control (electrónica) | Power and control electronics design | Daniel | Hecho / Done | [📁](evidence/09-power-control/) |
 | 10 | 2026-12-07 | Modelo de la caja de reducción del codo | Elbow gearbox model | Camilo | Hecho / Done | [📁](evidence/10-elbow-gearbox/) |
 | 11 | 2026-12-07 | Modelado de puntos de referencia | Reference point modeling | Camilo | Hecho / Done | [📁](evidence/11-reference-points/) |
-| 12 | — | Adaptar la toma de datos a un sistema más sencillo de usar | Easier-to-use data acquisition system | Nataly | En proceso / In progress | [📁](evidence/12-simpler-acquisition/) |
-| 13 | — | Modelado de la muñeca | Wrist model | Karen | En proceso / In progress | [📁](evidence/13-wrist-model/) |
+| 12 | — | Adaptar la toma de datos a un sistema más sencillo de usar | Easier-to-use data acquisition system | Nataly | Fallido / Failed | [📁](evidence/12-simpler-acquisition/) |
+| 13 | — | Modelado de la muñeca | Wrist model | Karen | Fallido / Failed | [📁](evidence/13-wrist-model/) |
 | 14 | — | Modelado del bíceps | Biceps model | Camilo | En proceso / In progress | [📁](evidence/14-biceps-model/) |
 | 15 | 2026-12-08  | Repositorio, informe y evidencias | Repository, report and evidence | Johan | Hecho/done | [📁](evidence/15-repo-report/) |
 | 16 | 2026-12-08 | desarrollo base del firmware y adquisición de datos (ESP32-S3 a 200 Hz) | foundational firmware & data acquisition development (ESP32-S3 at 200 Hz) | Johan | En proceso / In progress | [📁](evidence/16-repo-firmware-setup/) |
