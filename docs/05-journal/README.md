@@ -21,4 +21,4 @@
 | 17 | — | Pruebas de motores Dynamixel y circuito de conversión UART Full-Duplex a Half-Duplex.| Dynamixel Motor Testing and UART Full-Duplex to Half-Duplex Conversion Circuit | Johan/Daniel | En proceso / In progress | [📁](evidence/17-dynamixel-test-circuit/) |
 | 18 | 2026-12-10 | Correccion circuito de adquisición de datos | Data acquisition circuit correction | Daniel | Hecho/Done | [📁](evidence/18-DAQ-correction) |
 | 19 | — | Supervision impresora 3D| 3D-Printer supervision | Karen / Nataly | Hecho / Done | |
-| 20 | — | Impresion 3D | 3D printing | Karen / Nataly | Fallido / Failed | |
+| 20 | — | Impresion 3D | 3D printing | Karen / Nataly | 70% | |
