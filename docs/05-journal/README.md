@@ -2,7 +2,7 @@
 
 | # | Date / Fecha | Actividad | Activity | Team / Equipo | Status / Estado | Evidence / Evidencia |
 |---|---|---|---|---|---|---|
-| 1 | 2026-11-16 | EDT inicial (no se pudo seguir) | Initial WBS (could not be followed) | Karen | Fallido / Failed | [📁](evidence/01-wbs/) |
+| 1 | 2026-11-16 | EDT inicial  | Initial WBS | Karen | Hecho / Done | [📁](evidence/01-wbs/) |
 | 2 | 2026-11-20 | Diseño conceptual, organizacional y definición de detalles (tablero) | Concept, organization and detail definition (whiteboard) | Karen, Camilo, Johan | Hecho / Done | [📁](evidence/02-concept-design/) |
 | 3 | 2026-11-22 | Toma de datos de aceleración de antebrazo/muñeca | Forearm/wrist acceleration capture | Karen, Camilo, Johan | Hecho / Done | [📁](evidence/03-acceleration-capture/) |
 | 4 | 2026-11-28 | Modelado del antebrazo (parte superior) | Forearm model (upper part) | Camilo | Hecho / Done | [📁](evidence/04-forearm-upper/) |
@@ -20,3 +20,4 @@
 | 16 | 2026-12-08 | desarrollo base del firmware y adquisición de datos (ESP32-S3 a 200 Hz) | foundational firmware & data acquisition development (ESP32-S3 at 200 Hz) | Johan | En proceso / In progress | [📁](evidence/16-repo-firmware-setup/) |
 | 17 | — | Pruebas de motores Dynamixel y circuito de conversión UART Full-Duplex a Half-Duplex.| Dynamixel Motor Testing and UART Full-Duplex to Half-Duplex Conversion Circuit | Johan/Daniel | En proceso / In progress | [📁](evidence/17-dynamixel-test-circuit/) |
 | 18 | 2026-12-10 | Correccion circuito de adquisición de datos | Data acquisition circuit correction | Daniel | Hecho/Done | [📁](evidence/18-DAQ-correction) |
+| 19 | — | Supervision Impresión 3D| 3D-Printer supervision | Karen | Fallido / Failed | |
