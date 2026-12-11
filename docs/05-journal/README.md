@@ -20,4 +20,5 @@
 | 16 | 2026-12-08 | desarrollo base del firmware y adquisición de datos (ESP32-S3 a 200 Hz) | foundational firmware & data acquisition development (ESP32-S3 at 200 Hz) | Johan | En proceso / In progress | [📁](evidence/16-repo-firmware-setup/) |
 | 17 | — | Pruebas de motores Dynamixel y circuito de conversión UART Full-Duplex a Half-Duplex.| Dynamixel Motor Testing and UART Full-Duplex to Half-Duplex Conversion Circuit | Johan/Daniel | En proceso / In progress | [📁](evidence/17-dynamixel-test-circuit/) |
 | 18 | 2026-12-10 | Correccion circuito de adquisición de datos | Data acquisition circuit correction | Daniel | Hecho/Done | [📁](evidence/18-DAQ-correction) |
-| 19 | — | Supervision Impresión 3D| 3D-Printer supervision | Karen | Fallido / Failed | |
+| 19 | — | Supervision impresora 3D| 3D-Printer supervision | Karen / Nataly | Hecho / Done | |
+| 20 | — | Impresion 3D | 3D printing | Karen / Nataly | Fallido / Failed | |
