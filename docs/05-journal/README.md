@@ -22,3 +22,4 @@
 | 18 | 2026-12-10 | Correccion circuito de adquisición de datos | Data acquisition circuit correction | Daniel | Hecho/Done | [📁](evidence/18-DAQ-correction) |
 | 19 | — | Supervision impresora 3D| 3D-Printer supervision | Karen / Nataly | Hecho / Done | |
 | 20 | — | Impresion 3D | 3D printing | Karen / Nataly | 70% | |
+| 21 | - | Integración ROS  | ROS Integration | Karen | En progreso / In-Progress |  |
