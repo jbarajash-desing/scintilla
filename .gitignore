@@ -9,3 +9,17 @@ build/
 fp-info-cache
 .DS_Store
 Thumbs.db
+
+# Python
+.venv/
+venv/
+
+# ESP-IDF
+sdkconfig.old
+managed_components/
+
+# Datos generados o copias (se regeneran con los scripts)
+ml/data/clean/
+ml/data/descartadas/
+ml/data/raw_backup/
+ml/data/*.zip
