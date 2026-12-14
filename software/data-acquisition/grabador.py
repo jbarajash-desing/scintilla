@@ -1,14 +1,17 @@
 #!/usr/bin/env python3
-"""Lee las IMU y los EMG por el puerto serial, los grafica y graba en CSV.
+"""Lee los 2 canales EMG por el puerto serial, los grafica y graba en CSV.
+
+La ESP32 envia a 200 Hz lineas:   t_ms,emg1,emg2
+El CSV que se guarda es:          timestamp,emg1,emg2
+  - timestamp en ms, empezando en 0 en cada toma (formato que entiende Edge Impulse)
+  - emg1 = biceps (A0), emg2 = triceps (A1), cuentas crudas del ADC (0-4095)
 
 Requiere: pyserial y tkinter.
 """
 import collections
 import csv
-import math
 import queue
 import threading
-import time
 import tkinter as tk
 from datetime import datetime
 from pathlib import Path
@@ -17,58 +20,64 @@ from tkinter import messagebox, ttk
 import serial
 from serial.tools import list_ports
 
-BAUD = 115200
-COLUMNAS = ["t_ms", "emg1", "emg2",
-            "ax1", "ay1", "az1", "gx1", "gy1", "gz1",
-            "ax2", "ay2", "az2", "gx2", "gy2", "gz2",
-            "rel_pitch", "rel_roll"]
+BAUD = 115200                 # el USB nativo de la XIAO lo ignora; no estorba
+FS_HZ = 200                   # debe coincidir con SAMPLE_PERIOD_MS del firmware
+PERIODO_MS = 1000 // FS_HZ
+ADC_MAX = 4095
+UMBRAL_SATURACION = 4090      # arriba de esto el ADC esta saturado
+COLUMNAS = ["t_ms", "emg1", "emg2"]          # lo que llega de la ESP32
+COLUMNAS_CSV = ["timestamp", "emg1", "emg2"]  # lo que se guarda
 
 # (titulo, canales) de cada grafica
-GRAFICAS = [("EMG (ADC)", ["emg1", "emg2"]),
-            ("Aceleracion (g)", ["ax1", "ay1", "az1", "ax2", "ay2", "az2"]),
-            ("Giro (grados/s)", ["gx1", "gy1", "gz1", "gx2", "gy2", "gz2"]),
-            ("Angulo Relativo Kalman (deg)", ["rel_pitch", "rel_roll"])]
+GRAFICAS = [("EMG (ADC, cuentas)", ["emg1", "emg2"])]
 COLORES = ["#1f77b4", "#d62728", "#2ca02c", "#ff7f0e", "#9467bd", "#17becf"]
+ACCIONES = ["reposo", "biceps", "triceps", "ambos"]
 
 
 def parsear(linea):
-    """Devuelve la lista de campos si la linea es de datos; si no, None."""
+    """Devuelve [t_ms, emg1, emg2] (enteros) si la linea es de datos; si no, None."""
     campos = linea.strip().split(",")
     if len(campos) != len(COLUMNAS):
         return None
     try:
-        for c in campos:
-            float(c)          # acepta "nan"
+        return [int(c) for c in campos]
     except ValueError:
-        return None           # encabezado, logs o lineas cortadas
-    return campos
+        return None           # encabezado, logs de ESP-IDF o lineas cortadas
 
 
 class App:
     def __init__(self, root):
         self.root = root
-        root.title("Grabador IMU + EMG")
+        root.title("Grabador EMG")
         self.ser = None
         self.hilo = None
         self.activo = threading.Event()
-        self.candado = threading.Lock()   # protege el archivo CSV
-        self.eventos = queue.Queue()
+        self.candado = threading.Lock()   # protege historia y archivo CSV
+        self.eventos = queue.Queue()      # hilo lector -> interfaz
+        self.historia = collections.deque(maxlen=FS_HZ * 30)   # 30 s
+        self.congelado = None             # copia de los datos al pausar
+        self.ultimo = None
+
+        # Estado de la grabacion (se modifica siempre con self.candado)
         self.archivo = None
         self.escritor = None
+        self.grabando = False             # True = el hilo lector escribe muestras
+        self.t0 = None                    # t_ms de la primera muestra de la toma
+        self.limite_ms = 0                # 0 = sin limite (se detiene a mano)
         self.muestras = 0
-        self.ultimo = None
-        self.historia = collections.deque(maxlen=6000)   # 30 s a 200 Hz
-        self.congelado = None             # copia de los datos al pausar
+        self.huecos = 0                   # muestras perdidas (saltos en t_ms)
+        self.saturadas = 0
+        self.rel_ms = 0
+        self.cuenta_id = None             # after() de la cuenta regresiva
 
-        barra = ttk.Frame(root, padding=8)
+        # ---- Fila 1: conexion y grafica ----
+        barra = ttk.Frame(root, padding=(8, 8, 8, 2))
         barra.pack(fill="x")
         self.puerto = ttk.Combobox(barra, width=20)
         self.puerto.pack(side="left")
         ttk.Button(barra, text="Actualizar", command=self.listar).pack(side="left", padx=4)
         self.btn_con = ttk.Button(barra, text="Conectar", command=self.conectar)
         self.btn_con.pack(side="left", padx=4)
-        self.btn_rec = ttk.Button(barra, text="Grabar", command=self.grabar, state="disabled")
-        self.btn_rec.pack(side="left", padx=4)
 
         ttk.Label(barra, text="Ventana (s):").pack(side="left", padx=(16, 4))
         self.ventana_s = ttk.Combobox(barra, width=4, state="readonly",
@@ -77,12 +86,28 @@ class App:
         self.ventana_s.pack(side="left")
         self.btn_pausa = ttk.Button(barra, text="Pausar grafica", command=self.pausar)
         self.btn_pausa.pack(side="left", padx=4)
+        self.escala_fija = tk.BooleanVar(value=True)
+        ttk.Checkbutton(barra, text="Escala fija 0-4095",
+                        variable=self.escala_fija).pack(side="left", padx=4)
 
+        # ---- Fila 2: parametros de la toma ----
+        toma = ttk.Frame(root, padding=(8, 2, 8, 8))
+        toma.pack(fill="x")
         self.sujeto = tk.StringVar(value="S01")
         self.accion = tk.StringVar(value="reposo")
-        ttk.Entry(barra, textvariable=self.sujeto, width=5).pack(side="left", padx=4)
-        ttk.Combobox(barra, textvariable=self.accion, width=10,
-                     values=["reposo", "biceps", "triceps", "ambos"]).pack(side="left")
+        self.duracion = tk.StringVar(value="10")
+        self.cuenta = tk.StringVar(value="3")
+        ttk.Label(toma, text="Sujeto:").pack(side="left")
+        ttk.Entry(toma, textvariable=self.sujeto, width=5).pack(side="left", padx=(2, 8))
+        ttk.Label(toma, text="Accion:").pack(side="left")
+        ttk.Combobox(toma, textvariable=self.accion, width=10,
+                     values=ACCIONES).pack(side="left", padx=(2, 8))
+        ttk.Label(toma, text="Duracion (s, 0=manual):").pack(side="left")
+        ttk.Entry(toma, textvariable=self.duracion, width=4).pack(side="left", padx=(2, 8))
+        ttk.Label(toma, text="Cuenta (s):").pack(side="left")
+        ttk.Entry(toma, textvariable=self.cuenta, width=3).pack(side="left", padx=(2, 8))
+        self.btn_rec = ttk.Button(toma, text="Grabar", command=self.grabar, state="disabled")
+        self.btn_rec.pack(side="left", padx=4)
 
         self.estado = tk.StringVar(value="Desconectado")
         ttk.Label(root, textvariable=self.estado, padding=8).pack(side="bottom", fill="x")
@@ -113,15 +138,15 @@ class App:
         ttk.Label(tabla, textvariable=self.valores["t_ms"], width=9,
                   anchor="e").grid(row=fila, column=1)
 
-        self.lienzo = tk.Canvas(cuerpo, width=800, height=600, bg="white",
+        self.lienzo = tk.Canvas(cuerpo, width=800, height=400, bg="white",
                                 highlightthickness=0)
         self.lienzo.pack(side="left", fill="both", expand=True)
-
 
         self.listar()
         root.protocol("WM_DELETE_WINDOW", self.cerrar)
         self.refrescar()
 
+    # ------------------------------------------------------------ conexion
     def listar(self):
         puertos = [p.device for p in list_ports.comports()]
         usb = [p for p in puertos if "ACM" in p or "USB" in p or "COM" in p]
@@ -147,59 +172,11 @@ class App:
         self.btn_rec["state"] = "normal"
         self.estado.set("Conectado")
 
-    def leer(self):
-        """Hilo de lectura: guarda cada muestra apenas llega."""
-        try:
-            while self.activo.is_set():
-                campos = parsear(self.ser.readline().decode(errors="ignore"))
-                if campos is None:
-                    continue
-                self.ultimo = campos
-                muestra = [float(c) for c in campos]
-                with self.candado:
-                    if self.historia and muestra[0] < self.historia[-1][0]:
-                        self.historia.clear()     # la ESP32 se reinicio
-                    self.historia.append(muestra)
-                    if self.escritor:
-                        self.escritor.writerow([f"{time.time():.3f}"] + campos)
-                        self.muestras += 1
-        except (serial.SerialException, OSError) as e:
-            self.eventos.put(str(e))
-
-    def grabar(self):
-        if self.archivo:
-            self.detener()
-            return
-        carpeta = Path(__file__).resolve().parents[2] / "ml" / "data" / "raw"
-        carpeta.mkdir(parents=True, exist_ok=True)
-        marca = datetime.now().strftime("%Y%m%d-%H%M%S")
-        nombre = carpeta / f"{self.sujeto.get()}_{self.accion.get()}_{marca}.csv"
-        try:
-            archivo = open(nombre, "w", newline="")
-        except OSError as e:
-            messagebox.showerror("Archivo", str(e))
-            return
-        with self.candado:
-            self.archivo = archivo
-            self.escritor = csv.writer(archivo)
-            self.escritor.writerow(["t_pc_s"] + COLUMNAS)
-            self.muestras = 0
-        self.btn_rec["text"] = "Detener"
-
-    def detener(self):
-        with self.candado:
-            if not self.archivo:
-                return
-            nombre = self.archivo.name
-            self.archivo.close()
-            self.archivo = self.escritor = None
-        self.btn_rec["text"] = "Grabar"
-        self.estado.set(f"Guardado {nombre} ({self.muestras} muestras)")
-
     def desconectar(self):
         self.activo.clear()
         if self.hilo:
             self.hilo.join(timeout=2)
+        self.cancelar_cuenta()
         self.detener()
         if self.ser:
             self.ser.close()
@@ -207,6 +184,126 @@ class App:
         self.btn_con["text"] = "Conectar"
         self.btn_rec["state"] = "disabled"
 
+    def leer(self):
+        """Hilo de lectura: guarda cada muestra apenas llega."""
+        try:
+            while self.activo.is_set():
+                muestra = parsear(self.ser.readline().decode(errors="ignore"))
+                if muestra is None:
+                    continue
+                self.ultimo = muestra
+                t, emg1, emg2 = muestra
+                with self.candado:
+                    previo = self.historia[-1][0] if self.historia else None
+                    if previo is not None and t < previo:
+                        # La ESP32 se reinicio: el tiempo vuelve a empezar
+                        self.historia.clear()
+                        previo = None
+                        if self.grabando:
+                            self.grabando = False
+                            self.eventos.put(("reinicio", None))
+                    self.historia.append(muestra)
+
+                    if not self.grabando:
+                        continue
+                    if self.t0 is None:
+                        self.t0 = t
+                    rel = t - self.t0
+                    if self.limite_ms and rel >= self.limite_ms:
+                        self.grabando = False         # toma completa
+                        self.eventos.put(("fin", None))
+                        continue
+                    if rel > 0 and previo is not None and t - previo > 1.5 * PERIODO_MS:
+                        self.huecos += round((t - previo) / PERIODO_MS) - 1
+                    if emg1 >= UMBRAL_SATURACION or emg2 >= UMBRAL_SATURACION:
+                        self.saturadas += 1
+                    self.escritor.writerow([rel, emg1, emg2])
+                    self.muestras += 1
+                    self.rel_ms = rel
+        except (serial.SerialException, OSError) as e:
+            self.eventos.put(("error", str(e)))
+
+    # ------------------------------------------------------------ grabacion
+    def grabar(self):
+        if self.archivo:                      # toma en curso: detener a mano
+            self.detener()
+            return
+        if self.cuenta_id is not None:        # cuenta regresiva: cancelar
+            self.cancelar_cuenta()
+            self.estado.set("Cuenta cancelada")
+            return
+        try:
+            duracion = float(self.duracion.get())
+            cuenta = int(self.cuenta.get())
+            if duracion < 0 or cuenta < 0:
+                raise ValueError
+        except ValueError:
+            messagebox.showerror("Parametros",
+                                 "Duracion y cuenta deben ser numeros >= 0.")
+            return
+        self.limite_ms = int(duracion * 1000)
+        self.btn_rec["text"] = "Cancelar"
+        self.contar(cuenta)
+
+    def contar(self, restante):
+        if restante > 0:
+            self.estado.set(f"Preparate ({self.accion.get()}): {restante}...")
+            self.cuenta_id = self.root.after(1000, self.contar, restante - 1)
+        else:
+            self.cuenta_id = None
+            self.iniciar_archivo()
+
+    def cancelar_cuenta(self):
+        if self.cuenta_id is not None:
+            self.root.after_cancel(self.cuenta_id)
+            self.cuenta_id = None
+            self.btn_rec["text"] = "Grabar"
+
+    def iniciar_archivo(self):
+        carpeta = Path(__file__).resolve().parents[2] / "ml" / "data" / "raw"
+        carpeta.mkdir(parents=True, exist_ok=True)
+        marca = datetime.now().strftime("%Y%m%d-%H%M%S")
+        nombre = carpeta / f"{self.sujeto.get()}_{self.accion.get()}_{marca}.csv"
+        try:
+            archivo = open(nombre, "w", newline="")
+        except OSError as e:
+            self.btn_rec["text"] = "Grabar"
+            messagebox.showerror("Archivo", str(e))
+            return
+        with self.candado:
+            self.archivo = archivo
+            self.escritor = csv.writer(archivo)
+            self.escritor.writerow(COLUMNAS_CSV)
+            self.muestras = self.huecos = self.saturadas = self.rel_ms = 0
+            self.t0 = None
+            self.grabando = True
+        self.btn_rec["text"] = "Detener"
+        self.root.bell()
+
+    def detener(self, descartar=False):
+        with self.candado:
+            self.grabando = False
+            if not self.archivo:
+                return
+            ruta = Path(self.archivo.name)
+            self.archivo.close()
+            self.archivo = self.escritor = None
+            muestras, huecos, sat = self.muestras, self.huecos, self.saturadas
+        self.btn_rec["text"] = "Grabar"
+        self.root.bell()
+        if descartar:
+            ruta.unlink(missing_ok=True)
+            self.estado.set("Toma descartada: la ESP32 se reinicio durante la grabacion")
+            return
+        aviso = ""
+        if huecos:
+            aviso += f" | OJO: {huecos} muestras perdidas"
+        if sat:
+            aviso += f" | OJO: {sat} muestras saturadas (revisa ganancia/divisor)"
+        self.estado.set(f"Guardado {ruta.name} ({muestras} muestras, "
+                        f"{muestras / FS_HZ:.1f} s){aviso}")
+
+    # ------------------------------------------------------------ grafica
     def pausar(self):
         """Congela la grafica; la lectura y la grabacion siguen."""
         if self.congelado is None:
@@ -239,43 +336,52 @@ class App:
             c.create_rectangle(x0, y0, x1, y1, outline="#bbbbbb")
             activos = [(color, COLUMNAS.index(n)) for color, n in zip(COLORES, canales)
                        if self.visible[n].get()]
-            finitos = [m[i] for m in datos for _, i in activos if math.isfinite(m[i])]
+            finitos = [m[i] for m in datos for _, i in activos]
             if not finitos:
                 continue
-            # Escala automatica segun lo que hay en la ventana
-            minimo, maximo = min(finitos), max(finitos)
-            margen = (maximo - minimo) * 0.1 or 1.0
-            minimo, maximo = minimo - margen, maximo + margen
+            if self.escala_fija.get():
+                minimo, maximo = 0, ADC_MAX
+            else:
+                minimo, maximo = min(finitos), max(finitos)
+                margen = (maximo - minimo) * 0.1 or 1.0
+                minimo, maximo = minimo - margen, maximo + margen
 
             for k in range(5):
                 y = y1 - (y1 - y0) * k / 4
                 c.create_line(x0, y, x1, y, fill="#eeeeee")
                 c.create_text(x0 - 4, y, anchor="e",
-                              text=f"{minimo + (maximo - minimo) * k / 4:.4g}")
+                              text=f"{minimo + (maximo - minimo) * k / 4:.5g}")
 
             paso = max(1, len(datos) // max(1, int(x1 - x0)))
             for color, i in activos:
                 puntos = []
-                for m in datos[::paso] + [[math.nan] * len(COLUMNAS)]:
-                    if math.isfinite(m[i]):
-                        x = x1 - (fin - m[0]) / (ventana * 1000) * (x1 - x0)
-                        y = y1 - (m[i] - minimo) / (maximo - minimo) * (y1 - y0)
-                        puntos += [x, y]
-                    else:                          # nan corta la linea
-                        if len(puntos) >= 4:
-                            c.create_line(puntos, fill=color)
-                        puntos = []
+                for m in datos[::paso]:
+                    x = x1 - (fin - m[0]) / (ventana * 1000) * (x1 - x0)
+                    y = y1 - (m[i] - minimo) / (maximo - minimo) * (y1 - y0)
+                    puntos += [x, min(max(y, y0), y1)]
+                if len(puntos) >= 4:
+                    c.create_line(puntos, fill=color)
 
     def refrescar(self):
         if self.ultimo:
             for nombre, valor in zip(COLUMNAS, self.ultimo):
                 self.valores[nombre].set(valor)
         if self.archivo:
-            self.estado.set(f"Grabando {self.archivo.name}: {self.muestras} muestras")
-        if not self.eventos.empty():
-            error = self.eventos.get()
-            self.desconectar()
-            self.estado.set(f"Error serial: {error}")
+            falta = ""
+            if self.limite_ms:
+                falta = f" / {self.limite_ms / 1000:.0f} s"
+            self.estado.set(f"Grabando {Path(self.archivo.name).name}: "
+                            f"{self.muestras} muestras ({self.rel_ms / 1000:.1f} s{falta}) "
+                            f"| perdidas {self.huecos} | saturadas {self.saturadas}")
+        while not self.eventos.empty():
+            tipo, dato = self.eventos.get()
+            if tipo == "fin":
+                self.detener()
+            elif tipo == "reinicio":
+                self.detener(descartar=True)
+            elif tipo == "error":
+                self.desconectar()
+                self.estado.set(f"Error serial: {dato}")
         self.dibujar()
         self.root.after(50, self.refrescar)
 
