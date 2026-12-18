@@ -1,5 +1,6 @@
 #include <stdio.h>
 #include "telemetry.h"
+#include "motors_config.h"
 
 static const char *s_state_names[INTENT_CLASS_COUNT] = {
     "REST", "BICEPS", "TRICEPS"
@@ -13,7 +14,7 @@ static const char *s_joint_names[JOINT_COUNT] = {
     "CODO", "MUNECA", "PINZA"
 };
 
-static const uint8_t s_joint_ids[JOINT_COUNT] = { 1, 2, 4 };
+static const uint8_t s_joint_ids[JOINT_COUNT] = { DXL_ID_ELBOW, DXL_ID_WRIST, DXL_ID_GRIPPER };
 
 void telemetry_init(void)
 {

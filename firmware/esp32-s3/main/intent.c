@@ -12,8 +12,8 @@ void intent_config_default(intent_config_t *cfg)
     cfg->min_conf[INTENT_BICEPS]  = 0.90f;
     cfg->min_conf[INTENT_TRICEPS] = 0.90f;
     cfg->confirm[INTENT_REST]     = 3;       // 300 ms para volver a reposo
-    cfg->confirm[INTENT_BICEPS]   = 6;       // 600 ms
-    cfg->confirm[INTENT_TRICEPS]  = 6;       // 600 ms
+    cfg->confirm[INTENT_BICEPS]   = 5;       // 500 ms
+    cfg->confirm[INTENT_TRICEPS]  = 5;       // 500 ms
 }
 
 void intent_init(const intent_config_t *cfg)

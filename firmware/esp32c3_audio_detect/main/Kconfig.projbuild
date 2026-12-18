@@ -1,0 +1,43 @@
+menu "Audio detect"
+
+    config AUDIO_OUT_GPIO
+        int "GPIO de salida digital (0/1)"
+        default 5
+        range 0 21
+        help
+            Evita GPIO0 (micrófono), GPIO2, GPIO8 y GPIO9 (strapping).
+
+    config AUDIO_DO_GPIO
+        int "GPIO de la salida digital DO del módulo (-1 = no usar)"
+        default -1
+        range -1 21
+        help
+            Opcional. Solo se usa para diagnóstico en los logs (comparar
+            el comparador LM393 del módulo con la detección por software).
+
+    config AUDIO_SAMPLE_RATE_HZ
+        int "Frecuencia de muestreo (Hz)"
+        default 16000
+        range 1000 83333
+
+    config AUDIO_FRAME_SAMPLES
+        int "Muestras por frame"
+        default 256
+        range 64 1024
+
+    config AUDIO_THRESHOLD
+        int "Umbral de activación (cuentas ADC, 0 = automático)"
+        default 0
+        range 0 2047
+
+    config AUDIO_HOLD_MS
+        int "Tiempo mínimo de salida en 1 tras el último sonido (ms)"
+        default 150
+        range 0 5000
+
+    config AUDIO_CALIB_MS
+        int "Duración de la calibración en silencio al arrancar (ms)"
+        default 1000
+        range 100 10000
+
+endmenu

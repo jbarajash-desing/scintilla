@@ -12,11 +12,11 @@
 // Entrada digital para cambiar de articulacion (D4 = GPIO5, pull-down interno)
 #define PIN_JOINT_SELECT    GPIO_NUM_5
 
-// Bus Dynamixel AX-12A en XIAO ESP32-S3 (se usara en Fase 2)
+// Bus Dynamixel AX-12A en XIAO ESP32-S3
 #define DXL_UART_NUM        UART_NUM_1
 #define PIN_DXL_TX          GPIO_NUM_43     // D6
 #define PIN_DXL_RX          GPIO_NUM_44     // D7
 #define PIN_DXL_DIR         GPIO_NUM_4      // D3 (Tx_Enable)
-#define DXL_BAUDRATE        115200
+// Baudrate, IDs y demas parametros: ver motors_config.h
 
 #endif // BOARD_PINS_H

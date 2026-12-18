@@ -5,9 +5,9 @@
 #include "intent.h"
 
 typedef enum {
-    JOINT_ELBOW   = 0,  // Motor ID 1
+    JOINT_ELBOW   = 0,  // Motor ID 4
     JOINT_WRIST   = 1,  // Motor ID 2
-    JOINT_GRIPPER = 2,  // Motor ID 4
+    JOINT_GRIPPER = 2,  // Motor ID 1
     JOINT_COUNT
 } joint_t;
 

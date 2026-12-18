@@ -1,11 +1,13 @@
 #include "sensors.h"
 #include "board_pins.h"
+#include "replay.h"
 
 // Lecturas por canal que se promedian en cada muestra. El ADC del ESP32-S3
 // es ruidoso; como la salida del Muscle Sensor ya es una envolvente lenta,
 // promediar 4 lecturas no pierde informacion y limpia el ruido del ADC.
 #define EMG_OVERSAMPLE 4
 
+#if !REPLAY_MODE
 static adc_oneshot_unit_handle_t adc_handle;
 
 static esp_err_t leer_canal(adc_channel_t ch, int *out)
@@ -52,3 +54,16 @@ esp_err_t sensors_read(sensor_frame_t *out)
     }
     return leer_canal(EMG_TRICEP_CH, &out->emg_tricep);
 }
+#else // REPLAY_MODE: sin ADC, las muestras vienen del PC (replay.c)
+
+esp_err_t sensors_init(void)
+{
+    return ESP_OK;
+}
+
+esp_err_t sensors_read(sensor_frame_t *out)
+{
+    return replay_pop(&out->emg_bicep, &out->emg_tricep);
+}
+
+#endif

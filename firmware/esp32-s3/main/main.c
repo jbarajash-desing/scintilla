@@ -14,18 +14,23 @@
 #include "intent.h"
 #include "telemetry.h"
 #include "calibracion.h"
+#include "actuators.h"
+#include "replay.h"
+#include "modes.h"
+#include "show.h"
 
 #define SAMPLE_PERIOD_MS        5       // 200 Hz
 #define SAMPLE_PERIOD_US        (SAMPLE_PERIOD_MS * 1000)
 #define SLIDE_STEP_SAMPLES      20      // 20 muestras * 5 ms = 100 ms por inferencia
 #define DEBOUNCE_TICKS          6       // 6 * 5 ms = 30 ms antirrebote
-// Ponlo en 1 para diagnosticar sensores crudos con grabador.py (200 Hz)
-// Ponlo en 0 para volver al modo de inferencia normal (10 Hz)
-#define RAW_ADC_MODE 0
-
+// El modo de arranque (en vivo, show, calibracion, tests...) se elige en modes.h (APP_MODE).
 // Actividad minima (media de la ventana, 100 = contraccion maxima) para aceptar
 // biceps o triceps. Subelo si hay falsas activaciones; bajalo si cuesta activar.
 #define UMBRAL_ACTIVIDAD 18.0f
+
+#if REPLAY_MODE && RAW_ADC_MODE
+#error "REPLAY_MODE y RAW_ADC_MODE no se pueden usar a la vez"
+#endif
 
 static const char *TAG = "scintilla";
 static TaskHandle_t s_sampler_task;
@@ -52,6 +57,11 @@ static void joint_switch_init(void)
 // Devuelve true una unica vez por cada transicion 0 -> 1.
 static bool joint_switch_rising_edge(void)
 {
+#if REPLAY_MODE
+    if (replay_take_button()) {
+        return true;                    // boton virtual enviado desde el PC
+    }
+#endif
     static int s_stable_level = 0;
     static int s_last_raw = 0;
     static int s_debounce_cnt = 0;
@@ -94,6 +104,47 @@ void app_main(void)
 {
     ESP_ERROR_CHECK(sensors_init());
     joint_switch_init();
+    ESP_ERROR_CHECK(actuators_init());
+
+#if APP_MODE == MODE_SHOW
+    // Demo por guion: ver show.c (no retorna)
+    show_run(joint_switch_rising_edge);
+#endif
+
+#if APP_MODE == MODE_CALIB
+    // Medir limites: muneca/pinza sin torque, se imprimen sus posiciones.
+    // El boton fija la lectura (imprime los limites sugeridos) y reinicia min/max.
+    actuators_free_start();
+    while (1) {
+        if (joint_switch_rising_edge()) actuators_free_mark();
+        vTaskDelay(pdMS_TO_TICKS(10));
+    }
+#endif
+
+#if MOTOR_ID_TEST_MODE && !REPLAY_MODE
+    // Identificacion de motores: uno a la vez, avanzando con el boton (ver motors_config.h)
+    {
+        static const char *const nombres[JOINT_COUNT] = { "CODO", "MUNECA", "PINZA" };
+        printf("# TEST DE IDENTIFICACION: sujeta el brazo. Cada prueba empieza al pulsar el boton\n");
+        while (1) {
+            for (int j = 0; j < JOINT_COUNT; j++) {
+                if (MOTOR_ID_TEST_ONLY >= 0 && j != MOTOR_ID_TEST_ONLY) continue;
+                printf("# >>> Pulsa el boton para probar %s\n", nombres[j]);
+                while (!joint_switch_rising_edge()) vTaskDelay(pdMS_TO_TICKS(10));
+                actuators_id_test((joint_t)j);
+            }
+            printf("# Ciclo completo. Se repite desde el primer motor\n");
+        }
+    }
+#endif
+
+#if MOTOR_BENCH_MODE && !REPLAY_MODE
+    // Prueba de banco: mueve cada articulacion sin EMG (ver motors_config.h)
+    actuators_bench();
+    while (1) vTaskDelay(pdMS_TO_TICKS(1000));
+#endif
+
+    actuators_buzz_joint(JOINT_ELBOW); // Indica que arranca en CODO
 
 #if RAW_ADC_MODE
     printf("t_ms,emg1,emg2\n");
@@ -103,6 +154,10 @@ void app_main(void)
     intent_init(&intent_cfg);
 
     telemetry_init();
+#endif
+
+#if REPLAY_MODE
+    replay_init();
 #endif
 
     s_sampler_task = xTaskGetCurrentTaskHandle();
@@ -143,6 +198,10 @@ void app_main(void)
         // 1. Revisar cambio de articulacion (flanco 0 -> 1 en GPIO5)
         if (joint_switch_rising_edge()) {
             current_joint = (joint_t)((current_joint + 1) % JOINT_COUNT);
+#if !RAW_ADC_MODE
+            intent_init(&intent_cfg);        // la nueva articulacion arranca en reposo
+#endif
+            actuators_buzz_joint(current_joint);
         }
 
         // 2. Leer ADC
@@ -150,6 +209,14 @@ void app_main(void)
 #if RAW_ADC_MODE
             printf("%lld,%d,%d\n", (long long)frame.timestamp_ms,
                    frame.emg_bicep, frame.emg_tricep);
+#if RAW_MOTOR_TEST
+            if (tick % 20 == 0) {            // cada 100 ms, como en el modo normal
+                int fase = (int)((tick / 200) % 3);
+                actuators_step(current_joint,
+                               fase == 0 ? INTENT_CMD_MOVE_POS :
+                               fase == 1 ? INTENT_CMD_MOVE_NEG : INTENT_CMD_NONE);
+            }
+#endif
 #else
             // Desplazar la ventana de 500 ms (1 muestra antigua fuera, 1 nueva dentro)
             memmove(window_buf, &window_buf[2], (CLASSIFIER_INPUT_SIZE - 2) * sizeof(float));
@@ -170,6 +237,7 @@ void app_main(void)
                 if (err == 0) {
                     aplicar_compuerta(window_buf, ei_probs);
                     intent_cmd_t cmd = intent_update_ei(ei_probs);
+                    actuators_step(current_joint, cmd);
                     telemetry_send_frame(frame.timestamp_ms,
                                          ei_probs,
                                          intent_active(),
